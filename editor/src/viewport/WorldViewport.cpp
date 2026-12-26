@@ -14,6 +14,7 @@
 #include <cmath>
 #include <exception>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace editor {
@@ -32,24 +33,9 @@ WorldViewport::create(engine::render::Renderer& renderer, Rid viewport,
     if (Rwidget_is_valid(viewport) == R_FALSE) {
         return engine::core::Error{"the viewport widget does not exist"};
     }
-    const auto started = std::chrono::steady_clock::now();
-    auto generated = engine::worldgen::generateArchipelago(settings);
-    const double milliseconds =
-        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started)
-            .count();
-    if (!generated) {
-        return engine::core::Error{"world generation failed: " + generated.error().message};
-    }
-    const engine::worldgen::Archipelago& archipelago = generated.value();
-    if (!archipelago.layout.warning.empty()) {
-        engine::core::logWarning("editor", "archipelago: {}", archipelago.layout.warning);
-    }
-    if (!archipelago.clouds.warning.empty()) {
-        engine::core::logWarning("editor", "clouds: {}", archipelago.clouds.warning);
-    }
-
     std::unique_ptr<WorldViewport> result(new WorldViewport(renderer, viewport));
-    if (auto error = result->world_.upload(renderer, archipelago, settings)) {
+    result->requestedWorldSettings_ = settings;
+    if (auto error = result->replaceWorld(settings)) {
         result->release();
         return *error;
     }
@@ -71,7 +57,6 @@ WorldViewport::create(engine::render::Renderer& renderer, Rid viewport,
         result->highlight_ = highlight.value();
     }
     result->light_ = engine::world::archipelagoSunlight();
-    result->camera_ = engine::world::overviewCamera(archipelago);
     // A mesh that cannot be shown is reported, not an error: the rest of the
     // scene and the world are still shown.
     result->document_ = document;
@@ -79,12 +64,6 @@ WorldViewport::create(engine::render::Renderer& renderer, Rid viewport,
 
     Rviewport_set_draw_callback(viewport, &WorldViewport::onDraw, result.get());
     result->input_.attach(viewport, &WorldViewport::onClick, result.get());
-    engine::core::logInfo("editor",
-                          "viewport: archipelago of seed {}, {} of {} islands, {} triangles, {} "
-                          "clouds, generated in {:.1f} ms",
-                          settings.seed, archipelago.islands.size(),
-                          archipelago.layout.requestedCount, archipelago.triangleCount(),
-                          archipelago.clouds.clusters.size(), milliseconds);
     if (document != nullptr) {
         const engine::world::SceneView& scene = result->scene_;
         engine::core::logInfo("editor",
@@ -113,7 +92,52 @@ void WorldViewport::update(const engine::core::FrameTime& time)
 {
     seconds_ = time.elapsedSeconds;
     controller_.update(camera_, input_.take(), static_cast<float>(time.deltaSeconds));
+    if (document_ != nullptr && document_->worldSettings() != requestedWorldSettings_) {
+        requestedWorldSettings_ = document_->worldSettings();
+        worldProblem_.clear();
+        if (auto error = replaceWorld(requestedWorldSettings_)) {
+            worldProblem_ = "Showing the previous world. " + error->message;
+            engine::core::logError("editor", "{}", worldProblem_);
+        }
+    }
     followDocument();
+}
+
+std::optional<engine::core::Error>
+WorldViewport::replaceWorld(const engine::worldgen::WorldGenSettings& settings)
+{
+    const auto started = std::chrono::steady_clock::now();
+    auto generated = engine::worldgen::generateArchipelago(settings);
+    const double milliseconds =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started)
+            .count();
+    if (!generated) {
+        return engine::core::Error{"World generation failed: " + generated.error().message};
+    }
+    const auto& archipelago = generated.value();
+    if (!archipelago.layout.warning.empty()) {
+        engine::core::logWarning("editor", "archipelago: {}", archipelago.layout.warning);
+    }
+    if (!archipelago.clouds.warning.empty()) {
+        engine::core::logWarning("editor", "clouds: {}", archipelago.clouds.warning);
+    }
+    engine::world::WorldScene replacement;
+    if (auto error = replacement.upload(*renderer_, archipelago, settings)) {
+        return error;
+    }
+    world_.release(*renderer_);
+    world_ = std::move(replacement);
+    if (worldUpdates_ == 0) {
+        camera_ = engine::world::overviewCamera(archipelago);
+    }
+    ++worldUpdates_;
+    engine::core::logInfo("editor",
+                          "viewport: archipelago of seed {}, {} of {} islands, {} triangles, {} "
+                          "clouds, generated in {:.1f} ms",
+                          settings.seed, archipelago.islands.size(),
+                          archipelago.layout.requestedCount, archipelago.triangleCount(),
+                          archipelago.clouds.clusters.size(), milliseconds);
+    return std::nullopt;
 }
 
 void WorldViewport::followDocument()

@@ -8,6 +8,7 @@
 #include <Raven.h>
 
 #include <cmath>
+#include <exception>
 #include <string>
 #include <utility>
 
@@ -74,6 +75,20 @@ std::optional<engine::core::Error> EditorShell::start(engine::app::AppContext& c
         detachPanels();
         return error;
     }
+    if (auto error = worldGen_.attach(window, document_.get())) {
+        detachPanels();
+        return error;
+    }
+    undo_ = Rwidget_find(window, "editor-undo");
+    redo_ = Rwidget_find(window, "editor-redo");
+    if (undo_ == R_INVALID_ID || redo_ == R_INVALID_ID) {
+        detachPanels();
+        return engine::core::Error{"the shell layout has no undo or redo control"};
+    }
+    for (const Rid button : {undo_, redo_}) {
+        Rbutton_set_clicked_callback(button, &EditorShell::onHistory, this);
+    }
+    updateHistoryControls();
 
     // Last, so that nothing fails after it: stop() is not called after a
     // failed start(). The project's world settings, or the default ones.
@@ -103,6 +118,8 @@ void EditorShell::update(engine::app::AppContext& context, const engine::core::F
     // with what the others logged in this update.
     hierarchy_.update();
     inspector_.update();
+    worldGen_.update(world_ ? world_->worldProblem() : std::string_view{});
+    updateHistoryControls();
     consoleLog_.append(logInbox_.take());
     console_.update();
     recordAreas(context);
@@ -167,9 +184,42 @@ void EditorShell::stop(engine::app::AppContext& /*context*/)
 
 void EditorShell::detachPanels() noexcept
 {
+    for (const Rid button : {undo_, redo_}) {
+        if (button != R_INVALID_ID && Rwidget_is_valid(button) != R_FALSE) {
+            Rbutton_set_clicked_callback(button, nullptr, nullptr);
+        }
+    }
+    undo_ = redo_ = R_INVALID_ID;
     hierarchy_.detach();
     inspector_.detach();
+    worldGen_.detach();
     console_.detach();
+}
+
+void EditorShell::onHistory(Rid widget, void* user) noexcept
+{
+    auto& shell = *static_cast<EditorShell*>(user);
+    if (shell.document_ == nullptr) {
+        return;
+    }
+    try {
+        const auto error =
+            widget == shell.undo_ ? shell.document_->undo() : shell.document_->redo();
+        if (error) {
+            engine::core::logWarning("editor", "{}", error->message);
+        }
+        shell.updateHistoryControls();
+    } catch (const std::exception& error) {
+        engine::core::logError("editor", "document history: {}", error.what());
+    } catch (...) {
+        engine::core::logError("editor", "document history: unknown error");
+    }
+}
+
+void EditorShell::updateHistoryControls() const
+{
+    Rwidget_set_enabled(undo_, document_ && document_->canUndo() ? R_TRUE : R_FALSE);
+    Rwidget_set_enabled(redo_, document_ && document_->canRedo() ? R_TRUE : R_FALSE);
 }
 
 void EditorShell::recordAreas(engine::app::AppContext& context)

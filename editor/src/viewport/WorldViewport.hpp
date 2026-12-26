@@ -30,6 +30,9 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace editor {
@@ -80,6 +83,8 @@ public:
     // How often the viewport has read the document's scene (once at start,
     // then once per change of the document).
     [[nodiscard]] std::uint64_t sceneUpdates() const noexcept { return sceneUpdates_; }
+    [[nodiscard]] std::uint64_t worldUpdates() const noexcept { return worldUpdates_; }
+    [[nodiscard]] std::string_view worldProblem() const noexcept { return worldProblem_; }
 
 private:
     WorldViewport(engine::render::Renderer& renderer, Rid viewport);
@@ -90,11 +95,16 @@ private:
     void drawSelection() const;
     // Reads the document's scene again if its version changed.
     void followDocument();
+    [[nodiscard]] std::optional<engine::core::Error>
+    replaceWorld(const engine::worldgen::WorldGenSettings& settings);
 
     // Not owned; set from create() to release().
     engine::render::Renderer* renderer_ = nullptr;
     Rid viewport_ = R_INVALID_ID;
     engine::world::WorldScene world_;
+    engine::worldgen::WorldGenSettings requestedWorldSettings_;
+    std::string worldProblem_;
+    std::uint64_t worldUpdates_ = 0;
     // Not owned; null without a project.
     EditorDocument* document_ = nullptr;
     engine::world::SceneView scene_;

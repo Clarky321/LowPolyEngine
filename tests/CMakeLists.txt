@@ -25,6 +25,7 @@ add_executable(lpe_unit_tests
     unit/editor/selection_test.cpp
     unit/editor/picking_test.cpp
     unit/editor/viewport_input_test.cpp
+    unit/editor/worldgen_panel_test.cpp
     unit/project/project_dependencies_test.cpp
     unit/project/project_document_test.cpp
     unit/project/project_save_failures_test.cpp
@@ -34,6 +35,7 @@ add_executable(lpe_unit_tests
     unit/ui/raven_configuration_test.cpp
     unit/ui/raven_null_backend_test.cpp
     unit/ui/shell_layout_test.cpp
+    unit/worldgen/worldgen_panel_test.cpp
 )
 if(LPE_BUILD_LEGACY_TESTS)
     target_sources(lpe_unit_tests PRIVATE
@@ -77,8 +79,6 @@ if(LPE_BUILD_LEGACY_TESTS)
         unit/scene/scene_test.cpp
         unit/scripting/lua_vm_test.cpp
         unit/scripting/script_runtime_test.cpp
-        unit/sandbox/worldgen_panel_test.cpp
-        ${PROJECT_SOURCE_DIR}/sandbox/island-preview/WorldGenPanel.cpp
         unit/world/mesh_assets_test.cpp
         unit/world/scene_draws_test.cpp
         unit/world/sky_test.cpp

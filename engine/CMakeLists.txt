@@ -22,6 +22,7 @@ set(worldgen_sources
     src/worldgen/Noise.cpp
     src/worldgen/Random.cpp
     src/worldgen/SettingsFile.cpp
+    src/worldgen/WorldGenPanel.cpp
     src/worldgen/WorldGenSettings.cpp
 )
 set_source_files_properties(${worldgen_sources} PROPERTIES

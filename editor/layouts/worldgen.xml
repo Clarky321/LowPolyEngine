@@ -1,0 +1,13 @@
+<VBox Name="worldgen" MinWidth="140" Spacing="6">
+	<VBox Spacing="4" Slot.Padding="6,6">
+		<Label Text="Seed"/>
+		<TextInput Name="worldgen-seed"/>
+		<Button Name="worldgen-regenerate" Text="Regenerate" Enabled="false"/>
+		<HBox Spacing="4">
+			<Button Name="worldgen-revert" Text="Revert" Slot.Fill="1" Enabled="false"/>
+			<Button Name="worldgen-defaults" Text="Defaults" Slot.Fill="1"/>
+		</HBox>
+		<Label Name="worldgen-problem" Wrap="true" Visibility="Collapsed"/>
+	</VBox>
+	<ScrollBox Name="worldgen-fields" Slot.Fill="1" Spacing="4"/>
+</VBox>

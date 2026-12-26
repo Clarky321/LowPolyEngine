@@ -22,6 +22,7 @@
 #include "panels/ConsolePanel.hpp"
 #include "panels/HierarchyPanel.hpp"
 #include "panels/InspectorPanel.hpp"
+#include "panels/WorldGenPanel.hpp"
 #include "viewport/WorldViewport.hpp"
 
 #include "engine/app/Application.hpp"
@@ -81,6 +82,8 @@ public:
     [[nodiscard]] const ConsoleLog& consoleLog() const noexcept { return consoleLog_; }
 
 private:
+    static void onHistory(Rid widget, void* user) noexcept;
+    void updateHistoryControls() const;
     void recordAreas(engine::app::AppContext& context);
     void detachPanels() noexcept;
 
@@ -95,7 +98,10 @@ private:
     std::unique_ptr<WorldViewport> world_;
     HierarchyPanel hierarchy_;
     InspectorPanel inspector_;
+    WorldGenPanel worldGen_;
     ConsolePanel console_;
+    Rid undo_ = R_INVALID_ID;
+    Rid redo_ = R_INVALID_ID;
 };
 
 } // namespace editor

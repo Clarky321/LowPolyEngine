@@ -13,7 +13,6 @@
 
 #include "DebugOverlay.hpp"
 #include "TestScene.hpp"
-#include "WorldGenPanel.hpp"
 #include "WorldGenPanelUi.hpp"
 
 #include "engine/app/Application.hpp"
@@ -31,6 +30,7 @@
 #include "engine/worldgen/Archipelago.hpp"
 #include "engine/worldgen/Clouds.hpp"
 #include "engine/worldgen/SettingsFile.hpp"
+#include "engine/worldgen/WorldGenPanel.hpp"
 #include "engine/worldgen/WorldGenSettings.hpp"
 
 #include <glm/geometric.hpp>
@@ -383,7 +383,7 @@ private:
         light_ = engine::world::archipelagoSunlight();
         controller_ = engine::camera::FreeFlyController{{.moveSpeed = 30.0F}};
         subtitle_ = "M3  FLOATING ARCHIPELAGO";
-        panel_ = std::make_unique<island_preview::WorldGenPanel>(settings);
+        panel_ = std::make_unique<engine::worldgen::WorldGenPanel>(settings);
         panelVisible_ = options_.panel;
         engine::core::logInfo("app", "hold the right mouse button to look around, WASD to fly, "
                                      "the mouse wheel to change speed, F2 for the world panel, "
@@ -455,7 +455,7 @@ private:
     {
         if (auto error = generateWorld(context, settings, false)) {
             engine::core::logError("app", "{}", error->message);
-            panel_->setMessage(island_preview::PanelMessageKind::Error, error->message);
+            panel_->setMessage(engine::worldgen::PanelMessageKind::Error, error->message);
             return;
         }
         const auto counts = context.renderer().resourceCounts();
@@ -463,7 +463,7 @@ private:
                               "world regenerated: the renderer holds {} meshes, {} textures and "
                               "{} materials",
                               counts.meshes, counts.textures, counts.materials);
-        panel_->setMessage(island_preview::PanelMessageKind::Info,
+        panel_->setMessage(engine::worldgen::PanelMessageKind::Info,
                            std::format("generated in {:.0f} ms", lastGenerationMilliseconds_));
     }
 
@@ -612,7 +612,7 @@ private:
     // The generated world and the panel that edits its settings (archipelago
     // only).
     engine::world::WorldScene world_;
-    std::unique_ptr<island_preview::WorldGenPanel> panel_;
+    std::unique_ptr<engine::worldgen::WorldGenPanel> panel_;
     bool panelVisible_ = false;
     double lastGenerationMilliseconds_ = 0.0;
     engine::render::MeshHandle sky_;

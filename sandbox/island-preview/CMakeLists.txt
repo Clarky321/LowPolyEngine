@@ -4,7 +4,6 @@ add_executable(island-preview
     main.cpp
     DebugOverlay.cpp
     TestScene.cpp
-    WorldGenPanel.cpp
     WorldGenPanelUi.cpp
 )
 

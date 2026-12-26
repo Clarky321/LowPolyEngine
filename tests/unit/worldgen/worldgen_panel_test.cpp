@@ -1,5 +1,5 @@
 // The WorldGen panel's state and actions without the UI (M3.12).
-#include "WorldGenPanel.hpp"
+#include "engine/worldgen/WorldGenPanel.hpp"
 
 #include "engine/core/FileSystem.hpp"
 #include "engine/worldgen/SettingsFile.hpp"
@@ -15,11 +15,11 @@
 #include <variant>
 #include <vector>
 
+using engine::worldgen::fieldLabel;
+using engine::worldgen::PanelGroup;
+using engine::worldgen::PanelMessageKind;
+using engine::worldgen::WorldGenPanel;
 using engine::worldgen::WorldGenSettings;
-using island_preview::fieldLabel;
-using island_preview::PanelGroup;
-using island_preview::PanelMessageKind;
-using island_preview::WorldGenPanel;
 
 namespace {
 

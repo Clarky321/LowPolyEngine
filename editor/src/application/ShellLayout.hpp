@@ -8,6 +8,8 @@
 
 namespace editor::layouts {
 
+[[nodiscard]] std::string_view worldgen() noexcept;
+
 [[nodiscard]] std::string_view shell() noexcept;
 
 // The name the layout has in messages.

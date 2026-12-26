@@ -13,7 +13,11 @@
 <Window Title="LowPolyEngine Editor" Width="1280" Height="760">
 	<VBox>
 		<!-- The toolbar: a strip for the editor's commands (empty in M5.2). -->
-		<HBox Name="toolbar" Height="34" Spacing="4" Slot.Padding="6,4"/>
+		<HBox Name="toolbar" Height="34" Spacing="4" Slot.Padding="6,4">
+			<Button Name="editor-undo" Text="Undo" Enabled="false"/>
+			<Button Name="editor-redo" Text="Redo" Enabled="false"/>
+			<Button Name="worldgen-show" Text="WorldGen" Enabled="false"/>
+		</HBox>
 		<Separator/>
 
 		<DockArea Name="dock" Slot.Fill="1">

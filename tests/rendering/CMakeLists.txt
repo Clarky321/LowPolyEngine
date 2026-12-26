@@ -16,6 +16,7 @@ add_executable(lpe_gpu_tests
     editor_panels_gpu_test.cpp
     editor_scene_gpu_test.cpp
     editor_viewport_gpu_test.cpp
+    editor_worldgen_gpu_test.cpp
 )
 if(LPE_BUILD_LEGACY_TESTS)
     target_sources(lpe_gpu_tests PRIVATE

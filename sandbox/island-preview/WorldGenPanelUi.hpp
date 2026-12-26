@@ -5,7 +5,7 @@
 // draft from being generated, Regenerate, Revert, Defaults, and a settings
 // file to save and load. Call it inside a debug UI frame.
 
-#include "WorldGenPanel.hpp"
+#include "engine/worldgen/WorldGenPanel.hpp"
 
 #include "engine/worldgen/WorldGenSettings.hpp"
 
@@ -16,6 +16,6 @@ namespace island_preview {
 // Draws the panel and applies its edits to the panel's draft. Returns the
 // settings to generate when Regenerate was pressed and the draft is valid.
 [[nodiscard]] std::optional<engine::worldgen::WorldGenSettings>
-drawWorldGenPanel(WorldGenPanel& panel);
+drawWorldGenPanel(engine::worldgen::WorldGenPanel& panel);
 
 } // namespace island_preview

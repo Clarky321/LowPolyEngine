@@ -1,12 +1,11 @@
 #pragma once
 
-// The state of island-preview's WorldGen panel without the UI (M3.12): the
+// The shared state of the WorldGen panels (M3.12, M5.10): the
 // settings being edited (the draft), the settings the shown world was
 // generated with, the fields grouped for display, and the actions Regenerate,
 // Revert, Defaults, Save and Load. Values are kept in their ranges with the
 // rules of the settings (clampToLimits), and the draft is generated only if it
-// passes validate(). The ImGui drawing is in WorldGenPanelUi.cpp; this part is
-// tested headless.
+// passes validate(). Both frontends use this UI-free model.
 
 #include "engine/worldgen/WorldGenSettings.hpp"
 
@@ -14,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace island_preview {
+namespace engine::worldgen {
 
 // The fields of one settings group, e.g. "islands", pointing into the draft.
 struct PanelGroup {
@@ -67,6 +66,10 @@ public:
     // Whether the draft differs from the settings of the shown world.
     [[nodiscard]] bool hasChanges() const noexcept { return !(draft_ == applied_); }
 
+    // Follows a change applied by the document (including undo and redo).
+    // Keeps the draft when the applied settings are the same.
+    bool followApplied(const WorldGenSettings& settings);
+
     // Regenerate: the draft, if it passes validate(); it becomes the applied
     // settings. Otherwise nothing, and the message says why.
     [[nodiscard]] std::optional<engine::worldgen::WorldGenSettings> regenerate();
@@ -96,4 +99,4 @@ private:
     PanelMessage message_;
 };
 
-} // namespace island_preview
+} // namespace engine::worldgen

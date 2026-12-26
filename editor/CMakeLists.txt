@@ -15,6 +15,7 @@
 set(editor_layouts "${CMAKE_CURRENT_BINARY_DIR}/generated/EditorLayouts.cpp")
 lpe_embed_files("${editor_layouts}" editor::layouts
     shell "${CMAKE_CURRENT_SOURCE_DIR}/layouts/shell.xml"
+    worldgen "${CMAKE_CURRENT_SOURCE_DIR}/layouts/worldgen.xml"
 )
 
 add_library(editor STATIC
@@ -32,6 +33,7 @@ add_library(editor STATIC
     src/panels/HierarchyRows.cpp
     src/panels/InspectorFields.cpp
     src/panels/InspectorPanel.cpp
+    src/panels/WorldGenPanel.cpp
     src/selection/Selection.cpp
     src/viewport/Picking.cpp
     src/viewport/ViewportInput.cpp

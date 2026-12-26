@@ -111,7 +111,7 @@ scene, assets, scripting, worldgen, core: unchanged; none uses ui, world, projec
 | M5.7 | Hierarchy and console panels | done |
 | M5.8 | Inspector | done |
 | M5.9 | Picking and selection in the viewport | done |
-| M5.10 | WorldGen panel in Raven | planned |
+| M5.10 | WorldGen panel in Raven | in progress |
 | M5.11 | Project workflow: new, open, save, close | planned |
 | M5.12 | Integration, final verification and pull request | planned |
 
@@ -691,6 +691,12 @@ Status values: `planned`; `in progress` (set when work starts and committed with
 **GPU tier:** regeneration keeps renderer resources level (as in M3.12).
 
 **Visual check:** `007-worldgen-panel.png`.
+
+**Decisions made in M5.10** (ADR 0029 Amendment 2)
+
+- The WorldGen tab uses the shared `engine/worldgen/WorldGenPanel.hpp` model. Raven builds the numeric and boolean controls from `settingsFields`. A text field preserves the seed's entire unsigned 64-bit range.
+- Regenerate commits one `SetWorldSettings` command for a valid draft. Revert and Defaults edit the draft. The toolbar's Undo and Redo operate on the document history. Project saving uses the existing document API.
+- The viewport follows the document's requested world settings on the main thread. A successful replacement keeps the camera and scene entities, and releases the previous world's GPU resources. An upload failure leaves the previous world visible and reports the failure in the panel.
 
 ### M5.11 — Project workflow: new, open, save, close
 

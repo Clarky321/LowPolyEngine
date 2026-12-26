@@ -72,3 +72,9 @@ Views of the document's content (the viewport's scene, M5.6; the panels later) m
   - A view keeps the version it last read and reads the content again when it differs.
 - **Why a counter:** a view polls it once per frame at no cost. There are no callbacks to register and unregister, so no lifetime rule ties a view to the document's, and no view runs in the middle of a command.
 - **Not covered:** what changed. A view reads the whole content again; the scene view does that cheaply, since it reads and uploads no mesh it has already met.
+
+## Amendment 2 (M5.10) — World settings in the editor
+
+- The Raven panel and the Dear ImGui preview share the UI-free `engine::worldgen::WorldGenPanel` model. Its draft groups and field limits come from `settingsFields`. Raven keeps the seed as decimal text until it can parse an unsigned 64-bit value.
+- Regenerate applies a valid draft with one `SetWorldSettings` command. The toolbar's Undo and Redo call the same document history. The panel loads a new draft when the document's world settings change and keeps it through unrelated commands. Saving a project writes these settings through the existing document API.
+- The viewport compares the requested settings at update time, builds and uploads the replacement on the context thread, and releases the previous world after upload succeeds. The camera, sky and scene mesh cache survive the replacement. If generation or upload fails, the previous world stays visible and the panel reports the error. The document still holds the requested settings.

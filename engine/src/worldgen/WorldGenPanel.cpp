@@ -1,4 +1,4 @@
-#include "WorldGenPanel.hpp"
+#include "engine/worldgen/WorldGenPanel.hpp"
 
 #include "engine/core/FileSystem.hpp"
 #include "engine/worldgen/SettingsFile.hpp"
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <utility>
 
-namespace island_preview {
+namespace engine::worldgen {
 
 namespace {
 
@@ -90,6 +90,17 @@ std::optional<engine::worldgen::WorldGenSettings> WorldGenPanel::regenerate()
     return applied_;
 }
 
+bool WorldGenPanel::followApplied(const WorldGenSettings& settings)
+{
+    if (applied_ == settings) {
+        return false;
+    }
+    applied_ = settings;
+    draft_ = settings;
+    message_ = {};
+    return true;
+}
+
 void WorldGenPanel::revert()
 {
     draft_ = applied_;
@@ -133,4 +144,4 @@ void WorldGenPanel::setMessage(PanelMessageKind kind, std::string text)
     message_ = PanelMessage{.kind = kind, .text = std::move(text)};
 }
 
-} // namespace island_preview
+} // namespace engine::worldgen

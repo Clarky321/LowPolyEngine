@@ -33,7 +33,7 @@ lowpoly-engine/
 │   │   ├── render/           # RHI-facing types and renderer interfaces
 │   │   ├── scene/            # Entity, components, world, prefab, document; EntityId, SceneId and the Scene core (M4.1, ADR 0020); Name, Transform, Camera, DirectionalLight components (M4.2, ADR 0021); StaticMeshComponent and asset reference checks (M4.3); scene documents (M4.4, ADR 0023); ScriptComponent (M4.5); ParentComponent, prefabs and prefab documents (M4.6, ADR 0025)
 │   │   ├── assets/           # Asset IDs, handles, registry interfaces; AssetId, AssetType, AssetPath, AssetRegistry, the asset manifest (M4.3, ADR 0022)
-│   │   ├── worldgen/         # Generator settings and pure generation API; deterministic randomness, noise, world settings, island placement, shapes, meshes, palettes, local water, clouds, whole archipelagos and settings files (M3.1–M3.12, ADR 0003, ADR 0004, ADR 0013–0017); settingsFields lists the settings for editors
+│   │   ├── worldgen/         # Generator settings and pure generation API (M3.1–M3.12); settingsFields and the UI-free WorldGen panel model shared by the Raven editor and island-preview (M5.10)
 │   │   ├── scripting/        # Script runtime facade; ScriptRuntime (M4.5, ADR 0024), no Lua types
 │   │   ├── camera/           # Camera and camera-controller types
 │   │   ├── debug/            # On-screen diagnostics (pixel-font text, M1) and the Dear ImGui debug UI (DebugUi, M3.12, ADR 0018)
@@ -70,9 +70,8 @@ lowpoly-engine/
 │       ├── main.cpp          # lpe-editor's entry point: --frames, --screenshot, --size (M5.2); a project folder opened at start (M5.6)
 │       ├── application/      # EditorShell (the shell application), EditorOptions, ShellLayout (M5.2)
 │       ├── document/, commands/, selection/  # the sources of include/editor/ (M5.5)
-│       ├── viewport/         # WorldViewport draws the world and scene (M5.3, M5.6); ViewportInput routes camera and click events; Picking maps viewport pixels to CPU mesh hits (M5.9)
-│       ├── panels/           # HierarchyPanel: the scene's entities in Raven's TreeView, create, delete, rename in place, reparent by dragging; ConsolePanel: the log's lines in Raven's ListView with a filter per level (M5.7); InspectorPanel: the selected entity's components, edited through commands (M5.8); the sources of include/editor/panels/
-│       ├── panels/           # planned (M5.7–M5.10)
+│       ├── viewport/         # WorldViewport draws the scene and replaces the generated world after a settings command; ViewportInput routes camera and click events; Picking maps pixels to CPU mesh hits
+│       ├── panels/           # Hierarchy, console, inspector and WorldGen on Raven; WorldGen builds its fields from the engine's settings model (M5.10)
 │       └── project/          # planned (M5.11)
 ├── sandbox/
 │   └── island-preview/       # First end-to-end executable/sample: the archipelago (engine/world's WorldScene and sky) with the WorldGen panel (WorldGenPanel, WorldGenPanelUi) or the M1/M2 test scene

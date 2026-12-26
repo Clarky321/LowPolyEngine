@@ -10,6 +10,11 @@
 
 namespace island_preview {
 
+using engine::worldgen::fieldLabel;
+using engine::worldgen::PanelGroup;
+using engine::worldgen::PanelMessageKind;
+using engine::worldgen::WorldGenPanel;
+
 namespace {
 
 constexpr float kPanelWidth = 390.0F;
