@@ -27,18 +27,20 @@ bool finite(glm::dvec3 point)
 
 bool intersectsBounds(const PickRay& ray, const engine::geometry::Bounds& bounds, double end)
 {
+    const glm::dvec3 low(bounds.min);
+    const glm::dvec3 high(bounds.max);
     double start = 0.0;
     for (glm::length_t axis = 0; axis < 3; ++axis) {
         const double origin = ray.nearPoint[axis];
         const double direction = ray.displacement[axis];
         if (direction == 0.0) {
-            if (origin < bounds.min[axis] || origin > bounds.max[axis]) {
+            if (origin < low[axis] || origin > high[axis]) {
                 return false;
             }
             continue;
         }
-        const double toMin = (bounds.min[axis] - origin) / direction;
-        const double toMax = (bounds.max[axis] - origin) / direction;
+        const double toMin = (low[axis] - origin) / direction;
+        const double toMax = (high[axis] - origin) / direction;
         start = std::max(start, std::min(toMin, toMax));
         end = std::min(end, std::max(toMin, toMax));
         if (start > end) {
