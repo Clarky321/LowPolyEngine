@@ -45,7 +45,7 @@ Up to M4 the engine has a data model (entities, components, assets, scenes, pref
   - WorldGen output (M3 golden hashes);
   - scene, prefab, manifest and settings documents (M4);
   - island-preview with its Dear ImGui panel;
-  - the headless and GPU tiers.
+  - the headless and GPU tiers for the Raven editor. The existing engine and sandbox suites are opt-in from M5.10.
   - Code moved out of `sandbox/island-preview/` behaves the same, and its tests prove it.
 - **Headless first.**
   - Every model (project, document, commands, selection, picking, panel state) has headless unit tests.
@@ -684,7 +684,7 @@ Status values: `planned`; `in progress` (set when work starts and committed with
 - Every field from `settingsFields` can be edited.
 - Regeneration happens only for valid settings.
 - Undo brings the previous world back.
-- island-preview's panel and its tests are unchanged.
+- island-preview's panel keeps its behavior through the shared model. The editor's required checks include the shared model's tests.
 
 **Unit tests:** the moved model's tests; headless Raven panel tests; undo of a regeneration.
 
@@ -771,7 +771,7 @@ These stay out:
 5. Hierarchy, inspector, WorldGen panel and console work through commands.
 6. Undo and redo cover every document change.
 7. Save, close and reopen restore the scene and the world exactly.
-8. All headless and GPU tests pass in Debug and Release; CI is green on Windows and Linux.
+8. The Raven editor's headless and GPU tests pass in Debug and Release. CI is green on Windows and Linux.
 9. Linux runs in CI under Xvfb with software OpenGL, reported as such; Linux on real graphics hardware is recorded as not verified (decisions 2 and 3).
 10. The documentation and screenshots are updated.
 11. The pull request is accepted by the user and merged into `main`.
@@ -819,6 +819,8 @@ The user approved the plan with the recommended answers, the requirements below,
 2. **M5.4 decides in its ADR how a save of several project files stays consistent.** Writing each file atomically is not the same as saving the whole project atomically. Tests inject write failures, so that a failed save never leaves the project as a mixture of old and new data.
 
 ## Changes to the plan
+
+- **Before M5.10, approved by the user.** Required Windows and Linux checks focus on Raven and projects opened in `lpe-editor`. Standalone engine and sandbox suites, including the M3 `island-preview` runs, become opt-in. The shared WorldGen panel model remains covered by the required tests because the editor uses it.
 
 - **2026-11-26, before M5.6 (approved by the user):**
   - **What:** `lpe-editor <project folder>` opening a project at start moved from M5.11 to M5.6, together with a committed test project.
