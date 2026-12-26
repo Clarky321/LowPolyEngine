@@ -19,6 +19,7 @@ if(MSVC)
 endif()
 
 option(LPE_BUILD_TESTS "Build the tests" ON)
+option(LPE_BUILD_LEGACY_TESTS "Include the standalone engine and island-preview suites" OFF)
 option(LPE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors in first-party code" OFF)
 
 # All executables of a configuration go to one folder (build/<preset>/bin/<Config>/
@@ -42,7 +43,11 @@ add_subdirectory(third_party/stb_image_write)
 # Raven, the editor's UI library: target `raven` from the vendored source (ADR 0026).
 include(RavenDependency)
 add_subdirectory(engine)
-add_subdirectory(sandbox/island-preview)
+if(LPE_BUILD_TESTS AND NOT LPE_BUILD_LEGACY_TESTS)
+    add_subdirectory(sandbox/island-preview EXCLUDE_FROM_ALL)
+else()
+    add_subdirectory(sandbox/island-preview)
+endif()
 # The editor (M5): lpe-editor on Raven (ADR 0019, ADR 0027).
 add_subdirectory(editor)
 

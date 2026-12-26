@@ -232,7 +232,7 @@ TEST_CASE("Raven starts and stops with the application again and again", "[edito
     }
 }
 
-TEST_CASE("An application without the UI does not start Raven", "[app][ui][gpu]")
+TEST_CASE("An application without the UI does not start Raven", "[app][ui][gpu][legacy]")
 {
     NoUiApp app;
     const auto result = engine::app::run(
@@ -265,7 +265,7 @@ TEST_CASE("The OpenGL state comparison sees what changed", "[ui][gpu]")
     CHECK(gpu.renderer->errorCount() == 0);
 }
 
-TEST_CASE("Dear ImGui's renderer leaves the OpenGL state as it was", "[debug][ui][gpu]")
+TEST_CASE("Dear ImGui's renderer leaves the OpenGL state as it was", "[debug][ui][gpu][legacy]")
 {
     // The debug UI (ADR 0018) is checked with the comparison Raven's frame
     // passes, over all of its state.

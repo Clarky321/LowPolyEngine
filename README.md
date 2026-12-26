@@ -10,7 +10,8 @@ A C++20 low-poly 3D engine and editor with Lua gameplay scripting. Current stage
 
 ```powershell
 scripts\windows\build.bat debug
-scripts\windows\run.bat debug
+cmake --build --preset windows-msvc-debug --target island-preview
+scripts\windows\run.bat debug island-preview
 ```
 
 | Input | Action |
@@ -102,7 +103,7 @@ Thin wrappers in `scripts/windows/` run the same commands as below. Each takes `
 | `configure.bat [debug\|release]` | `conan install` + `cmake --preset` |
 | `build.bat [debug\|release]` | configure, then `cmake --build --preset` |
 | `test.bat [debug\|release] [gpu]` | `ctest --preset` on an existing build: headless tests, or with `gpu` only the rendering tests (need OpenGL 4.5) |
-| `run.bat [debug\|release] [target]` | runs `build\<preset>\bin\<Config>\<target>.exe` from the repository root; default target `island-preview` (free-fly test scene) |
+| `run.bat [debug\|release] [target]` | runs `build\<preset>\bin\<Config>\<target>.exe` from the repository root. The default target is `lpe-editor` |
 | `format-check.bat` | `clang-format --dry-run --Werror` on all C/C++ sources |
 | `clean.bat [debug\|release\|all]` | deletes `build\windows-msvc-*` only (default: all) |
 
@@ -150,7 +151,9 @@ SDL needs X11 and OpenGL development packages (`libx11-dev`, `libgl-dev` and rel
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and pull request: Windows MSVC (`windows-2025-vs2026` runner, through `scripts/windows/*.bat`) and Linux GCC 13 (`ubuntu-24.04`, the commands above), Debug and Release, with warnings as errors. The Windows Debug job also runs `format-check.bat`. From M5.2 the Linux jobs also run the GPU tier and `lpe-editor` (at 100 % and 150 %) on software OpenGL: Xvfb with Mesa's llvmpipe, no GPU. That is not a test on graphics hardware; the GPU tier on hardware (`test.bat <config> gpu` or the `*-gpu` test presets) is run locally.
+`.github/workflows/ci.yml` checks the Raven editor and its project workflows on Windows MSVC and Linux GCC in Debug and Release with warnings as errors. Windows Debug also checks formatting. Linux runs the editor's GPU tier and opens Lighthouses at 100 % and 150 % under Xvfb with Mesa llvmpipe software OpenGL. The hardware GPU tier runs locally through `test.bat <config> gpu` or the `*-gpu` presets.
+
+The standalone engine suites and `island-preview` smoke tests are opt-in. After the usual dependency setup, use `cmake --preset windows-msvc-debug -DLPE_BUILD_LEGACY_TESTS=ON` to include them in that build and its CTest presets. Use the same option with a Linux or Release preset as needed. Set it to `OFF` to return to the editor suite.
 
 ## Development workflow
 

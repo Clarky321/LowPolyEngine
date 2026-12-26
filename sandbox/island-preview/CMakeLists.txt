@@ -1,5 +1,5 @@
-# The output name must stay "island-preview": scripts/windows/run.bat runs it by default.
-# Its GPU smoke tests live in tests/rendering/.
+# The standalone preview is available through the island-preview build target.
+# Its opt-in GPU smoke tests live in tests/rendering/.
 add_executable(island-preview
     main.cpp
     DebugOverlay.cpp

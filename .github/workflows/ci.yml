@@ -1,8 +1,5 @@
-# Headless build + unit tests + format check (docs/TESTING_AND_CI.md).
-# Uses the same commands as local development: scripts/windows/*.bat on Windows,
-# the README command sequence on Linux. From M5.2 the Linux jobs also run the
-# GPU tier on software OpenGL (Xvfb + Mesa llvmpipe); the Windows runners have
-# no GPU and do not run it.
+# Raven editor and project checks (docs/TESTING_AND_CI.md).
+# Linux runs the editor's GPU tier on Xvfb with Mesa llvmpipe.
 name: CI
 
 on:
@@ -57,7 +54,7 @@ jobs:
       - name: Build
         run: scripts\windows\build.bat ${{ matrix.config }}
 
-      - name: Test
+      - name: Raven editor and project headless tests
         run: scripts\windows\test.bat ${{ matrix.config }}
 
       # Formatting does not depend on the configuration; check it once.
@@ -116,7 +113,7 @@ jobs:
       - name: Build
         run: cmake --build --preset "$PRESET"
 
-      - name: Test
+      - name: Raven editor and project headless tests
         run: ctest --preset "$PRESET"
 
       # The GPU tier on Linux (M5.2; decision 3 of docs/milestones/m5-minimal-editor.md)
@@ -148,29 +145,25 @@ jobs:
         shell: bash
         run: ctest --preset "$PRESET-gpu" 2>&1 | tee gpu-logs/gpu-tier.log
 
-      # lpe-editor's shell at 100 % and at 150 %, the latter set the way Linux
-      # desktops tell programs their scale on X11 (Xft.dpi); SDL reads it.
-      - name: Editor shell at 100 % and 150 % (software OpenGL)
+      # Xft.dpi sets the X11 display scale that SDL reports to Raven.
+      - name: Raven editor project at 100 % and 150 % (software OpenGL)
         shell: bash
         run: |
           exe="build/$PRESET/bin/lpe-editor"
-          "$exe" --frames 60 --screenshot gpu-logs/editor-100.png 2>&1 | tee gpu-logs/editor-100.log
-          grep -q "llvmpipe" gpu-logs/editor-100.log
-          grep -q "scale 1.00" gpu-logs/editor-100.log
+          capture_project() {
+            local scale="$1" percent="$2"
+            local output="gpu-logs/editor-lighthouses-$percent"
+            "$exe" tests/projects/lighthouses --frames 60 --screenshot "$output.png" 2>&1 | tee "$output.log"
+            grep -qF "llvmpipe" "$output.log"
+            grep -qF "scale $scale" "$output.log"
+            grep -qF "mesh entities drawn: 5 of 5" "$output.log"
+            grep -qF "hierarchy: rows: 7, rebuilds: 1, relabels: 0" "$output.log"
+          }
+          capture_project 1.00 100
           echo "Xft.dpi: 144" > gpu-logs/xresources
           xrdb -nocpp -merge gpu-logs/xresources
-          "$exe" --frames 60 --screenshot gpu-logs/editor-150.png 2>&1 | tee gpu-logs/editor-150.log
-          grep -q "scale 1.50" gpu-logs/editor-150.log
+          capture_project 1.50 150
           xrdb -nocpp -remove
-
-      # The committed test project (M5.6): its five lighthouses in the viewport;
-      # its seven entities in the hierarchy (M5.7).
-      - name: Editor with the test project (software OpenGL)
-        shell: bash
-        run: |
-          "build/$PRESET/bin/lpe-editor" tests/projects/lighthouses --frames 60 --screenshot gpu-logs/editor-lighthouses.png 2>&1 | tee gpu-logs/editor-lighthouses.log
-          grep -q "mesh entities drawn: 5 of 5" gpu-logs/editor-lighthouses.log
-          grep -q "hierarchy: rows: 7, rebuilds: 1, relabels: 0" gpu-logs/editor-lighthouses.log
 
       - name: Keep the GPU tier's logs and screenshots
         if: always()

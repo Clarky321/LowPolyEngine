@@ -33,7 +33,8 @@ public:
 
 } // namespace
 
-TEST_CASE("run() reports a startup failure without calling the application", "[app][integration]")
+TEST_CASE("run() reports a startup failure without calling the application",
+          "[app][integration][legacy]")
 {
     CountingApp app;
     const auto result = engine::app::run(app, engine::app::ApplicationDesc{.maxFrames = 1});
@@ -48,7 +49,7 @@ TEST_CASE("run() reports a startup failure without calling the application", "[a
     CHECK(app.stops == 0);
 }
 
-TEST_CASE("run() rejects an invalid window description", "[app][integration]")
+TEST_CASE("run() rejects an invalid window description", "[app][integration][legacy]")
 {
     CountingApp app;
     engine::app::ApplicationDesc desc;

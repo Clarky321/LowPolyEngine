@@ -2,6 +2,8 @@
 
 ## 1. Test pyramid
 
+The required suite covers the Raven editor, its SDL host, project files and the code used to edit a project. CTest presets run the tests enabled at configure time. `LPE_BUILD_LEGACY_TESTS=ON` also builds and registers the standalone engine, renderer and sandbox suites listed below. The default is `OFF`. The `island-preview` executable is available as an explicit build target in either mode.
+
 ### Unit tests — always headless
 
 Use Catch2 and register tests with CTest. Keep these tests independent of SDL window creation and GPU access.
