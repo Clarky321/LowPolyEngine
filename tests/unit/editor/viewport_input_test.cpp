@@ -339,6 +339,28 @@ TEST_CASE("A detached input hears nothing more", "[editor][viewport]")
     CHECK(RavenErrors::instance().count() == 0);
 }
 
+TEST_CASE("Only a viewport left press outside free-look reaches picking", "[editor][viewport]")
+{
+    Fixture fixture(1.5F);
+    int clicks = 0;
+    fixture.input.attach(
+        fixture.viewport, [](const REvent&, void* state) noexcept { ++*static_cast<int*>(state); },
+        &clicks);
+    fixture.click(fixture.name);
+    CHECK(clicks == 0);
+    fixture.click(fixture.viewport);
+    CHECK(clicks == 1);
+    const Point point = centreOf(fixture.window, fixture.viewport);
+    fixture.button(point, R_MOUSE_RIGHT, true);
+    REQUIRE(fixture.input.looking());
+    fixture.click(fixture.viewport);
+    CHECK(clicks == 1);
+    fixture.button(point, R_MOUSE_RIGHT, false);
+    CHECK_FALSE(fixture.input.looking());
+    fixture.click(fixture.viewport);
+    CHECK(clicks == 2);
+}
+
 TEST_CASE("In the editor shell a click gives the viewport the keyboard back", "[editor][viewport]")
 {
     RavenSession session;

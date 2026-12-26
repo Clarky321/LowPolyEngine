@@ -132,3 +132,11 @@ M5.6 draws a project's scene in the viewport, inside the generated world. This r
 3. **In the editor**, the viewport draws the scene after the islands and clouds and before the translucent water.
    - It reads the scene again when the document's version (ADR 0029 Amendment 1) differs from the one it last read. The check runs once per frame in `update()`, outside Raven's frame, so no renderer resource is made inside the draw callback.
    - The editor opens a project given on the command line (`lpe-editor <folder>`, moved from M5.11 to M5.6 by the plan); the viewport then shows the project's world settings and its scene.
+
+## Amendment 3 (M5.9) — Picking and selection
+
+The viewport handles a left press in the existing event callback. It reconstructs the framebuffer pixel from Raven's logical position and window scale. The rectangle, clip and projection come from the last drawn frame so a click uses the displayed camera, before any movement for the next frame. A right-button look keeps its input behavior.
+
+- `MeshAssets` computes local bounds when it loads each mesh. `SceneView::drawableMesh` exposes the CPU mesh and its bounds only for assets the scene view can draw. The editor keeps references to these assets alongside the draw transforms until the next document change. The engine's world module stays independent of Raven and selection.
+- The editor unprojects the pixel center at the near and far planes. It transforms the segment into each mesh's local space, rejects it against the bounds, then tests front-facing triangles. The segment parameter stays comparable across instances with different scales. An equal hit keeps the earlier draw. Picking considers the scene's meshes, so the generated world can cover a mesh in the image while the CPU ray still reaches it.
+- The result is an entity ID in the existing document selection (ADR 0029). The hierarchy and inspector observe it in the same frame. The amber highlight follows all selected drawable entities and uses depth-tested box edges drawn just outside each local bound, transformed with the mesh. The editor owns and releases one shared highlight mesh.

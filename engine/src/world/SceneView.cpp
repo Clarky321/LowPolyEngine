@@ -87,6 +87,11 @@ bool SceneView::isDrawn(assets::AssetId mesh) const
     return !material_.isNull() && found != meshes_.end() && !found->second.isNull();
 }
 
+const MeshAsset* SceneView::drawableMesh(assets::AssetId mesh) const
+{
+    return isDrawn(mesh) ? assets_.find(mesh) : nullptr;
+}
+
 std::size_t SceneView::drawnCount() const noexcept
 {
     return static_cast<std::size_t>(std::count_if(

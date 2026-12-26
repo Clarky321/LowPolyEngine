@@ -22,6 +22,7 @@
 #include "engine/app/Application.hpp"
 #include "engine/camera/Camera.hpp"
 #include "engine/core/Image.hpp"
+#include "engine/platform/Window.hpp"
 #include "engine/render/Renderer.hpp"
 #include "engine/scene/Scene.hpp"
 #include "engine/world/SceneDraws.hpp"
@@ -117,7 +118,7 @@ struct ViewRecord {
 // (before the shell's update, so the viewport follows them in that frame),
 // and screenshots at given frames. Nothing here throws: Catch's REQUIRE would
 // throw through the engine's loop, so the callbacks use CHECK.
-class SceneProbe final : public engine::app::Application {
+class SceneProbe : public engine::app::Application {
 public:
     using Action = std::function<void(editor::EditorDocument&)>;
 
@@ -192,6 +193,7 @@ public:
 
     [[nodiscard]] const std::vector<editor::ShellArea>& areas() const { return shell_.areas(); }
     [[nodiscard]] const editor::EditorDocument* document() const { return shell_.document(); }
+    [[nodiscard]] const editor::EditorShell& shell() const { return shell_; }
 
     std::vector<FrameRecord> frames;
     ViewRecord view;
@@ -313,6 +315,110 @@ void succeed(const std::optional<engine::core::Error>& error)
     CHECK_FALSE(error.has_value());
 }
 
+// Change Raven's host scale without changing the machine's display settings.
+// The injected clicks use the same physical framebuffer coordinates as SDL.
+class PickingProbe final : public SceneProbe {
+public:
+    PickingProbe(float scale, std::uint64_t frameCount)
+        : SceneProbe(withProject(), frameCount), scale_(scale)
+    {
+    }
+
+    void update(engine::app::AppContext& context, const engine::core::FrameTime& time) override
+    {
+        const Rid window = context.ui()->mainWindow();
+        const std::uint64_t frame = time.frameIndex;
+        if (frame == 2) {
+            const auto pixels = context.window().pixelSize();
+            Rhost_window_set_size(window, pixels.width, pixels.height, scale_);
+            floating = entityNamed(*document(), "Floating lighthouse");
+            nearIsland = entityNamed(*document(), "Lighthouse on the near island");
+        }
+        if (frame == 5 || frame == 7 || frame == 9) {
+            CHECK(Rwindow_get_scale(window) == scale_);
+            if (frame == 5) {
+                clickLighthouse(window);
+            } else if (frame == 7) {
+                clickHierarchy(window);
+            } else {
+                click(window, viewport.x + 12, viewport.y + 12);
+            }
+        }
+        SceneProbe::update(context, time);
+        const auto selected = document()->selection().primary();
+        selections.push_back(selected.value_or(engine::scene::EntityId{}));
+        CHECK(document()->version() == 0);
+        CHECK_FALSE(document()->isDirty());
+        CHECK(shell().inspector().entity() == selected);
+        CHECK(Rtree_view_get_selected_item(shell().hierarchy().tree()) ==
+              (selected ? shell().hierarchy().itemOf(*selected) : R_INVALID_ID));
+    }
+
+    engine::scene::EntityId floating;
+    engine::scene::EntityId nearIsland;
+    Rect viewport{};
+    std::vector<engine::scene::EntityId> selections;
+
+private:
+    static void click(Rid window, int x, int y)
+    {
+        Rhost_inject_mouse_move(window, x, y, 0);
+        Rhost_inject_mouse_button(window, x, y, R_MOUSE_LEFT, R_TRUE, 0);
+        Rhost_inject_mouse_button(window, x, y, R_MOUSE_LEFT, R_FALSE, 0);
+    }
+
+    void clickLighthouse(Rid window)
+    {
+        const auto& world = *shell().world();
+        const auto size = world.lastDrawnSize();
+        float x = 0;
+        float y = 0;
+        Rwidget_get_rect(Rwidget_find(window, "viewport"), &x, &y, nullptr, nullptr);
+        viewport = {static_cast<int>(std::lround(x * scale_)),
+                    static_cast<int>(std::lround(y * scale_)), size.width, size.height};
+        const auto& draws = world.scene().draws();
+        const auto target = std::ranges::find(draws, floating, &engine::world::MeshDraw::entity);
+        CHECK(target != draws.end());
+        if (target != draws.end()) {
+            const auto& camera = world.camera();
+            const auto projection = engine::camera::projectionMatrix(
+                camera, engine::camera::aspectRatio(size.width, size.height));
+            const auto clip = projection * engine::camera::viewMatrix(camera) * target->model *
+                              engine::math::Vec4{0, 3, 0, 1};
+            click(window,
+                  viewport.x + static_cast<int>((0.5F + 0.5F * clip.x / clip.w) *
+                                                static_cast<float>(size.width)),
+                  viewport.y + static_cast<int>((0.5F - 0.5F * clip.y / clip.w) *
+                                                static_cast<float>(size.height)));
+        }
+    }
+
+    void clickHierarchy(Rid window)
+    {
+        const auto& hierarchy = shell().hierarchy();
+        const auto rect = hierarchy.rowRect(nearIsland);
+        CHECK(rect);
+        if (rect) {
+            float x = 0;
+            float y = 0;
+            Rwidget_get_rect(hierarchy.tree(), &x, &y, nullptr, nullptr);
+            click(window, static_cast<int>((x + rect->x + rect->width * 0.5F) * scale_),
+                  static_cast<int>((y + rect->y + rect->height * 0.5F) * scale_));
+        }
+    }
+
+    float scale_;
+};
+
+std::size_t changedAmberPixels(const engine::core::Image& neutral,
+                               const engine::core::Image& selected, const Rect& viewport)
+{
+    const auto pixels = changes(neutral, selected, viewport);
+    return static_cast<std::size_t>(std::ranges::count_if(pixels, [&](const Change& pixel) {
+        return lpe_gpu_test::near(pixelAt(selected, pixel.x, pixel.y), {255, 184, 36}, 3);
+    }));
+}
+
 } // namespace
 
 TEST_CASE("The editor shows the test project's lighthouses where their transforms put them, "
@@ -341,14 +447,14 @@ TEST_CASE("The editor shows the test project's lighthouses where their transform
     checkCleanRun(sceneRun.value());
     REQUIRE(lighthouses.document() != nullptr);
     CHECK(lighthouses.document()->project().document.name == "Lighthouses");
-    // Five lighthouses, one mesh and one material more than the world alone,
-    // the scene read once.
+    // Five lighthouses share a mesh and a material. The editor keeps one
+    // extra mesh for the selection frame. The scene was read once.
     REQUIRE(lighthouses.view.draws.size() == 5);
     CHECK(lighthouses.frames.back().drawn == 5);
     CHECK(lighthouses.frames.back().sceneUpdates == 1);
     const engine::render::ResourceCounts worldCounts = worldOnly.frames.back().counts;
     const engine::render::ResourceCounts sceneCounts = lighthouses.frames.back().counts;
-    CHECK(sceneCounts.meshes == worldCounts.meshes + 1);
+    CHECK(sceneCounts.meshes == worldCounts.meshes + 2);
     CHECK(sceneCounts.materials == worldCounts.materials + 1);
     CHECK(sceneCounts.textures == worldCounts.textures);
     CHECK(lighthouses.countsAfterStop == engine::render::ResourceCounts{});
@@ -462,5 +568,50 @@ TEST_CASE("The editor shows the test project's lighthouses where their transform
     std::error_code ignored;
     for (const auto& path : {worldPath, scenePath, deletedPath, restoredPath}) {
         std::filesystem::remove(path, ignored);
+    }
+}
+
+TEST_CASE("Viewport clicks and the hierarchy share a depth-tested selection highlight",
+          "[editor][viewport][picking][gpu]")
+{
+    constexpr std::uint64_t kFrames = 12;
+    for (const float scale : {1.0F, 1.5F}) {
+        CAPTURE(scale);
+        const std::string prefix = scale == 1.0F ? "picking-100-" : "picking-150-";
+        const auto neutralPath = outputPath(prefix + "neutral.png");
+        const auto floatingPath = outputPath(prefix + "floating.png");
+        const auto nearPath = outputPath(prefix + "near.png");
+        const auto clearedPath = outputPath(prefix + "cleared.png");
+        PickingProbe probe(scale, kFrames);
+        probe.screenshotAt(4, neutralPath);
+        probe.screenshotAt(5, floatingPath);
+        probe.screenshotAt(7, nearPath);
+        probe.screenshotAt(9, clearedPath);
+        const auto run = engine::app::run(probe, shellDesc(kFrames));
+        REQUIRE(run.hasValue());
+        checkCleanRun(run.value());
+        REQUIRE(probe.selections.size() == kFrames);
+        REQUIRE_FALSE(probe.floating.isNull());
+        REQUIRE_FALSE(probe.nearIsland.isNull());
+        CHECK(probe.selections[4].isNull());
+        CHECK(probe.selections[5] == probe.floating);
+        CHECK(probe.selections[6] == probe.floating);
+        CHECK(probe.selections[7] == probe.nearIsland);
+        CHECK(probe.selections[8] == probe.nearIsland);
+        CHECK(probe.selections[9].isNull());
+        CHECK(probe.selections.back().isNull());
+
+        const auto neutral = readFrame(neutralPath);
+        const auto floating = readFrame(floatingPath);
+        const auto nearIsland = readFrame(nearPath);
+        CHECK(changedAmberPixels(neutral, floating, probe.viewport) > 20);
+        CHECK(changedAmberPixels(neutral, nearIsland, probe.viewport) > 20);
+        CHECK(changedAmberPixels(floating, nearIsland, probe.viewport) > 20);
+        CHECK(changes(neutral, readFrame(clearedPath), probe.viewport).empty());
+        for (const auto& frame : probe.frames) {
+            CHECK(frame.sceneUpdates == 1);
+            CHECK(frame.counts == probe.countsBeforeStop);
+        }
+        CHECK(probe.countsAfterStop == engine::render::ResourceCounts{});
     }
 }

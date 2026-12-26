@@ -89,6 +89,10 @@ TEST_CASE("Mesh assets are read once, and every failure is reported once", "[wor
     CHECK(problems[3] == "asset " + unregistered.toString() + ": not registered");
     CHECK(meshes.size() == 5);
     CHECK(verticesOf(meshes, assetId(1)) == 3);
+    const MeshAsset* triangle = meshes.find(assetId(1));
+    REQUIRE(triangle != nullptr);
+    CHECK(triangle->bounds.min == engine::math::Vec3{0, 0, 0});
+    CHECK(triangle->bounds.max == engine::math::Vec3{1, 1, 0});
     for (const AssetId failed : {assetId(2), assetId(3), assetId(4), unregistered}) {
         const MeshAsset* asset = meshes.find(failed);
         REQUIRE(asset != nullptr);

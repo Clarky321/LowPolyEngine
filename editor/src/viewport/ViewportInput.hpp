@@ -20,6 +20,8 @@ namespace editor {
 
 class ViewportInput {
 public:
+    using Click = void (*)(const REvent&, void*) noexcept;
+
     ViewportInput() = default;
     // Raven holds a pointer to the object while it is attached.
     ViewportInput(const ViewportInput&) = delete;
@@ -30,7 +32,7 @@ public:
 
     // Receives the events of `viewport` from now on, in place of any other
     // callback on that widget, and of the widget attached before.
-    void attach(Rid viewport);
+    void attach(Rid viewport, Click click = nullptr, void* clickUser = nullptr);
     // Stops receiving events; nothing happens when nothing is attached or the
     // widget is gone.
     void detach() noexcept;
@@ -62,6 +64,8 @@ private:
     void reset() noexcept;
 
     Rid viewport_ = R_INVALID_ID;
+    Click click_ = nullptr;
+    void* clickUser_ = nullptr;
     Keys keys_;
     bool looking_ = false;
     engine::math::Vec2 look_{0.0F};

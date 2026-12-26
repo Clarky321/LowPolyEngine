@@ -11,10 +11,12 @@ float axis(bool positive, bool negative) noexcept
 
 } // namespace
 
-void ViewportInput::attach(Rid viewport)
+void ViewportInput::attach(Rid viewport, Click click, void* clickUser)
 {
     detach();
     viewport_ = viewport;
+    click_ = click;
+    clickUser_ = clickUser;
     Rwidget_set_event_callback(viewport_, &ViewportInput::onEvent, this);
 }
 
@@ -24,6 +26,8 @@ void ViewportInput::detach() noexcept
         Rwidget_set_event_callback(viewport_, nullptr, nullptr);
     }
     viewport_ = R_INVALID_ID;
+    click_ = nullptr;
+    clickUser_ = nullptr;
     reset();
 }
 
@@ -56,6 +60,9 @@ bool ViewportInput::handle(const REvent& event) noexcept
         // the pointer while the button is held, also outside the widget.
         if (event.button == R_MOUSE_RIGHT) {
             looking_ = true;
+        } else if (event.button == R_MOUSE_LEFT && !looking_ && event.target == viewport_ &&
+                   click_ != nullptr) {
+            click_(event, clickUser_);
         }
         return false;
     case R_EVENT_MOUSE_UP:

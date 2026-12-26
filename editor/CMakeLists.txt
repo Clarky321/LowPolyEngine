@@ -33,6 +33,7 @@ add_library(editor STATIC
     src/panels/InspectorFields.cpp
     src/panels/InspectorPanel.cpp
     src/selection/Selection.cpp
+    src/viewport/Picking.cpp
     src/viewport/ViewportInput.cpp
     src/viewport/WorldViewport.cpp
     ${editor_layouts}

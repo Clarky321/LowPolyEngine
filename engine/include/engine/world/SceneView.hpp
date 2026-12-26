@@ -77,6 +77,8 @@ public:
     [[nodiscard]] std::size_t materialCount() const noexcept;
     // The meshes read, with their CPU data.
     [[nodiscard]] const MeshAssets& meshAssets() const noexcept { return assets_; }
+    // The CPU mesh and its bounds, only if draw() can render it.
+    [[nodiscard]] const MeshAsset* drawableMesh(assets::AssetId mesh) const;
 
 private:
     [[nodiscard]] bool isDrawn(assets::AssetId mesh) const;

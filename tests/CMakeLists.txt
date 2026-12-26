@@ -37,6 +37,7 @@ add_executable(lpe_unit_tests
     unit/editor/inspector_fields_test.cpp
     unit/editor/inspector_panel_test.cpp
     unit/editor/selection_test.cpp
+    unit/editor/picking_test.cpp
     unit/editor/viewport_input_test.cpp
     unit/geometry/face_normal_test.cpp
     unit/geometry/mesh_data_test.cpp

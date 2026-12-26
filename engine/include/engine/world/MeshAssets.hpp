@@ -27,6 +27,8 @@ namespace engine::world {
 // it could not be read.
 struct MeshAsset {
     std::optional<geometry::MeshData> mesh;
+    // Local bounds of a successfully loaded mesh.
+    geometry::Bounds bounds;
     // Empty when the mesh was read, e.g. "asset …: 'crate.png' is a texture,
     // expected a mesh" or "asset … (mesh 'models/tower.obj'): line 6: …".
     std::string problem;

@@ -1,11 +1,17 @@
 #include "WorldViewport.hpp"
 
 #include "engine/core/Log.hpp"
+#include "engine/geometry/Primitives.hpp"
 #include "engine/world/Sky.hpp"
 #include "engine/world/WorldView.hpp"
 #include "engine/worldgen/Archipelago.hpp"
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/geometric.hpp>
+
+#include <array>
 #include <chrono>
+#include <cmath>
 #include <exception>
 #include <string>
 #include <vector>
@@ -21,8 +27,7 @@ constexpr float kMoveSpeed = 30.0F;
 
 engine::core::Result<std::unique_ptr<WorldViewport>>
 WorldViewport::create(engine::render::Renderer& renderer, Rid viewport,
-                      const engine::worldgen::WorldGenSettings& settings,
-                      const EditorDocument* document)
+                      const engine::worldgen::WorldGenSettings& settings, EditorDocument* document)
 {
     if (Rwidget_is_valid(viewport) == R_FALSE) {
         return engine::core::Error{"the viewport widget does not exist"};
@@ -54,6 +59,17 @@ WorldViewport::create(engine::render::Renderer& renderer, Rid viewport,
         return sky.error();
     }
     result->sky_ = sky.value();
+    if (document != nullptr) {
+        std::array<engine::math::Vec4, 6> colors;
+        colors.fill({1.0F, 0.72F, 0.14F, 1.0F});
+        auto highlight =
+            renderer.createMesh(engine::geometry::makeBox(engine::math::Vec3{0.5F}, colors));
+        if (!highlight) {
+            result->release();
+            return highlight.error();
+        }
+        result->highlight_ = highlight.value();
+    }
     result->light_ = engine::world::archipelagoSunlight();
     result->camera_ = engine::world::overviewCamera(archipelago);
     // A mesh that cannot be shown is reported, not an error: the rest of the
@@ -62,7 +78,7 @@ WorldViewport::create(engine::render::Renderer& renderer, Rid viewport,
     result->followDocument();
 
     Rviewport_set_draw_callback(viewport, &WorldViewport::onDraw, result.get());
-    result->input_.attach(viewport);
+    result->input_.attach(viewport, &WorldViewport::onClick, result.get());
     engine::core::logInfo("editor",
                           "viewport: archipelago of seed {}, {} of {} islands, {} triangles, {} "
                           "clouds, generated in {:.1f} ms",
@@ -108,6 +124,13 @@ void WorldViewport::followDocument()
     }
     const std::vector<std::string> problems =
         scene_.update(*renderer_, document_->scene(), document_->assets(), light_);
+    pickMeshes_.clear();
+    for (const engine::world::MeshDraw& draw : scene_.draws()) {
+        const auto* asset = scene_.drawableMesh(draw.mesh);
+        if (asset != nullptr && asset->mesh) {
+            pickMeshes_.push_back({draw.entity, draw.model, &*asset->mesh, asset->bounds});
+        }
+    }
     for (const std::string& problem : problems) {
         engine::core::logWarning("editor", "viewport: {}; its entities are not drawn", problem);
     }
@@ -124,11 +147,14 @@ void WorldViewport::release() noexcept
     }
     viewport_ = R_INVALID_ID;
     if (renderer_ != nullptr) {
+        pickMeshes_.clear();
         scene_.release(*renderer_);
         sceneRead_ = false;
         world_.release(*renderer_);
         renderer_->destroyMesh(sky_);
         sky_ = {};
+        renderer_->destroyMesh(highlight_);
+        highlight_ = {};
         renderer_ = nullptr;
     }
 }
@@ -148,6 +174,31 @@ void WorldViewport::onDraw(const RViewportDrawInfo* info, void* user)
     }
 }
 
+void WorldViewport::onClick(const REvent& event, void* user) noexcept
+{
+    auto& viewport = *static_cast<WorldViewport*>(user);
+    if (viewport.document_ == nullptr) {
+        return;
+    }
+    try {
+        const auto ray =
+            viewportRay(viewport.drawnView_, {event.x, event.y}, Rwindow_get_scale(event.window));
+        if (!ray) {
+            return;
+        }
+        const auto hit = pickEntity(*ray, viewport.pickMeshes_);
+        auto& document = *viewport.document_;
+        // An earlier event may have deleted what was under the pointer in the
+        // presented frame. Never put a deleted ID back into the selection.
+        document.selection().select(document.scene().contains(hit) ? hit
+                                                                   : engine::scene::EntityId{});
+    } catch (const std::exception& error) {
+        engine::core::logError("editor", "viewport selection: {}", error.what());
+    } catch (...) {
+        engine::core::logError("editor", "viewport: unknown exception while selecting");
+    }
+}
+
 void WorldViewport::draw(const RViewportDrawInfo& info)
 {
     if (renderer_ == nullptr || info.width <= 0 || info.height <= 0) {
@@ -159,6 +210,9 @@ void WorldViewport::draw(const RViewportDrawInfo& info)
     const engine::math::Mat4 view = engine::camera::viewMatrix(camera_);
     const engine::math::Mat4 projection = engine::camera::projectionMatrix(
         camera_, engine::camera::aspectRatio(info.width, info.height));
+    drawnView_ = {{info.x, info.y, info.width, info.height},
+                  {info.clip_x, info.clip_y, info.clip_width, info.clip_height},
+                  projection * view};
 
     // As island-preview draws it: the sky first, behind everything (no depth
     // test, no depth writes), then the islands and clouds, then the water,
@@ -174,7 +228,47 @@ void WorldViewport::draw(const RViewportDrawInfo& info)
     world_.drawOpaque(renderer, seconds_);
     // The scene's entities in the scene's light, before the translucent water.
     scene_.draw(renderer);
+    drawSelection();
     world_.drawWater(renderer, view, projection, camera_.position);
+}
+
+void WorldViewport::drawSelection() const
+{
+    if (document_ == nullptr || document_->selection().empty()) {
+        return;
+    }
+    for (const PickMesh& target : pickMeshes_) {
+        if (!document_->selection().contains(target.entity)) {
+            continue;
+        }
+        using engine::math::Vec3;
+        const Vec3 modelScale{glm::length(Vec3(target.model[0])),
+                              glm::length(Vec3(target.model[1])),
+                              glm::length(Vec3(target.model[2]))};
+        const Vec3 extent = target.bounds.max - target.bounds.min;
+        const float thickness = glm::length(modelScale * extent) * 0.018F;
+        if (!std::isfinite(thickness) || thickness <= 0.0F) {
+            continue;
+        }
+        // One solid box per edge, offset outward to leave the mesh behind it
+        // intact. Convert thickness back to local axes for non-uniform scale.
+        const Vec3 width = thickness / modelScale;
+        const Vec3 low = target.bounds.min - width;
+        const Vec3 high = target.bounds.max + width;
+        for (glm::length_t axis = 0; axis < 3; ++axis) {
+            const glm::length_t firstSide = (axis + 1) % 3;
+            const glm::length_t secondSide = (axis + 2) % 3;
+            Vec3 size = width;
+            size[axis] += high[axis] - low[axis];
+            for (int edge = 0; edge < 4; ++edge) {
+                Vec3 center = low + (high - low) * 0.5F;
+                center[firstSide] = (edge & 1) != 0 ? high[firstSide] : low[firstSide];
+                center[secondSide] = (edge & 2) != 0 ? high[secondSide] : low[secondSide];
+                const auto bar = glm::scale(glm::translate(target.model, center), size);
+                renderer_->drawMesh(highlight_, bar);
+            }
+        }
+    }
 }
 
 } // namespace editor

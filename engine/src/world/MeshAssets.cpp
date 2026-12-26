@@ -14,7 +14,7 @@ MeshAsset read(assets::AssetId mesh, const assets::AssetRegistry& registry)
 {
     const auto file = registry.resolve(mesh, assets::AssetType::Mesh);
     if (!file) {
-        return MeshAsset{.mesh = std::nullopt, .problem = file.error().message};
+        return MeshAsset{.mesh = std::nullopt, .bounds = {}, .problem = file.error().message};
     }
     auto obj = geometry::readObj(file.value());
     if (!obj) {
@@ -22,10 +22,12 @@ MeshAsset read(assets::AssetId mesh, const assets::AssetRegistry& registry)
         const auto metadata = registry.find(mesh);
         const std::string path = metadata ? std::string(metadata.value().path.text()) : "";
         return MeshAsset{.mesh = std::nullopt,
+                         .bounds = {},
                          .problem = std::format("asset {} (mesh '{}'): {}", mesh.toString(), path,
                                                 obj.error().message)};
     }
-    return MeshAsset{.mesh = std::move(obj).value().mesh, .problem = {}};
+    const auto bounds = geometry::computeBounds(obj.value().mesh).value_or(geometry::Bounds{});
+    return MeshAsset{.mesh = std::move(obj).value().mesh, .bounds = bounds, .problem = {}};
 }
 
 } // namespace

@@ -12,6 +12,7 @@
 // document's version has changed since it last read it, checked once per
 // frame in update(), outside Raven's frame: not every frame.
 
+#include "Picking.hpp"
 #include "ViewportInput.hpp"
 
 #include "editor/document/EditorDocument.hpp"
@@ -29,6 +30,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 namespace editor {
 
@@ -48,8 +50,7 @@ public:
     // viewport.
     [[nodiscard]] static engine::core::Result<std::unique_ptr<WorldViewport>>
     create(engine::render::Renderer& renderer, Rid viewport,
-           const engine::worldgen::WorldGenSettings& settings,
-           const EditorDocument* document = nullptr);
+           const engine::worldgen::WorldGenSettings& settings, EditorDocument* document = nullptr);
 
     // Raven holds a pointer to the object while it is attached.
     WorldViewport(const WorldViewport&) = delete;
@@ -84,7 +85,9 @@ private:
     WorldViewport(engine::render::Renderer& renderer, Rid viewport);
 
     static void onDraw(const RViewportDrawInfo* info, void* user);
+    static void onClick(const REvent& event, void* user) noexcept;
     void draw(const RViewportDrawInfo& info);
+    void drawSelection() const;
     // Reads the document's scene again if its version changed.
     void followDocument();
 
@@ -93,8 +96,11 @@ private:
     Rid viewport_ = R_INVALID_ID;
     engine::world::WorldScene world_;
     // Not owned; null without a project.
-    const EditorDocument* document_ = nullptr;
+    EditorDocument* document_ = nullptr;
     engine::world::SceneView scene_;
+    std::vector<PickMesh> pickMeshes_;
+    PickView drawnView_;
+    engine::render::MeshHandle highlight_;
     // The document's version the scene view was last updated to, if it was.
     // A plain value and a flag rather than std::optional (GCC's -O3 reports
     // false "may be used uninitialized" warnings for optionals).

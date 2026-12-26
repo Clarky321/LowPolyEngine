@@ -70,7 +70,7 @@ lowpoly-engine/
 │       ├── main.cpp          # lpe-editor's entry point: --frames, --screenshot, --size (M5.2); a project folder opened at start (M5.6)
 │       ├── application/      # EditorShell (the shell application), EditorOptions, ShellLayout (M5.2)
 │       ├── document/, commands/, selection/  # the sources of include/editor/ (M5.5)
-│       ├── viewport/         # WorldViewport: the generated world drawn from the viewport's draw callback (M5.3), with the document's scene entities, read again when the document's version changes (M5.6); ViewportInput: the editor camera's input (M5.3)
+│       ├── viewport/         # WorldViewport draws the world and scene (M5.3, M5.6); ViewportInput routes camera and click events; Picking maps viewport pixels to CPU mesh hits (M5.9)
 │       ├── panels/           # HierarchyPanel: the scene's entities in Raven's TreeView, create, delete, rename in place, reparent by dragging; ConsolePanel: the log's lines in Raven's ListView with a filter per level (M5.7); InspectorPanel: the selected entity's components, edited through commands (M5.8); the sources of include/editor/panels/
 │       ├── panels/           # planned (M5.7–M5.10)
 │       └── project/          # planned (M5.11)

@@ -110,7 +110,7 @@ scene, assets, scripting, worldgen, core: unchanged; none uses ui, world, projec
 | M5.6 | Scene entities in the viewport | done |
 | M5.7 | Hierarchy and console panels | done |
 | M5.8 | Inspector | done |
-| M5.9 | Picking and selection in the viewport | planned |
+| M5.9 | Picking and selection in the viewport | in progress |
 | M5.10 | WorldGen panel in Raven | planned |
 | M5.11 | Project workflow: new, open, save, close | planned |
 | M5.12 | Integration, final verification and pull request | planned |
@@ -661,6 +661,13 @@ Status values: `planned`; `in progress` (set when work starts and committed with
 **GPU tier:** click, highlight drawn, the selection set.
 
 **Visual check:** `006-picking.png`.
+
+**Decisions made in M5.9** (ADR 0027 Amendment 3)
+
+- Use the last drawn viewport's pixel bounds, clip and view-projection matrix. A left press goes through the center of the pixel under the pointer. The ray spans the camera's near and far planes.
+- Compare drawable scene meshes in their own coordinates using the cached CPU bounds and triangles. Front faces follow the renderer's winding, including mirrored transforms. The first draw wins an equal-distance hit.
+- Write the same document selection the hierarchy and inspector use. An empty click clears it. Selection has no effect on the document version, dirty state or history.
+- Draw amber bounds around each selected drawable mesh. One shared box mesh makes all the edges, with the existing depth test. Picking considers the scene's entities. Generated terrain and clouds affect the frame's depth only.
 
 ### M5.10 — WorldGen panel in Raven
 
